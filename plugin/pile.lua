@@ -12,7 +12,7 @@ end
 
 local function call(name)
   return function(opts)
-    require("pile")[name](opts)
+    require("pile.commands")[name](opts)
   end
 end
 

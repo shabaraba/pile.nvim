@@ -1,26 +1,13 @@
 local session_store = require('pile.storage.session_store')
 local config = require('pile.config')
-local log = require('pile.log')
+local events = require('pile.events')
 local groups = require('pile.buffers.groups')
 local membership = require('pile.buffers.membership')
+local list_moves = require('pile.features.list_moves')
 
 local M = {}
 
 local DEFAULT_ORDER = 999999
-
-local function update_buffer_orders(buffer_list)
-  for i, buf in ipairs(buffer_list) do
-    buf.order = i - 1
-  end
-end
-
-local function is_valid_index(index, list_size)
-  return index >= 1 and index <= list_size
-end
-
-local function is_valid_range(from_line, to_line, list_size)
-  return from_line >= 1 and to_line <= list_size and from_line <= to_line
-end
 
 local function build_path_to_order_map(buffers)
   local map = {}
@@ -76,67 +63,6 @@ function M.in_stored_order(buffer_list)
   return buffer_list
 end
 
-function M.move_buffer(from_index, to_index, buffer_list)
-  if from_index == to_index then
-    return buffer_list
-  end
-
-  local list_size = #buffer_list
-  if not is_valid_index(from_index, list_size) then
-    log.warn("Invalid from_index: " .. from_index)
-    return buffer_list
-  end
-  if not is_valid_index(to_index, list_size) then
-    log.warn("Invalid to_index: " .. to_index)
-    return buffer_list
-  end
-
-  local reordered = vim.deepcopy(buffer_list)
-  local item = table.remove(reordered, from_index)
-  table.insert(reordered, to_index, item)
-  update_buffer_orders(reordered)
-
-  return reordered
-end
-
-function M.move_range(from_line, to_line, direction, buffer_list)
-  local list_size = #buffer_list
-
-  if not is_valid_range(from_line, to_line, list_size) then
-    log.warn("Invalid range: " .. from_line .. " to " .. to_line)
-    return buffer_list
-  end
-
-  local is_at_boundary = (direction == "down" and to_line >= list_size)
-    or (direction == "up" and from_line <= 1)
-  if is_at_boundary then
-    return buffer_list
-  end
-
-  local reordered = vim.deepcopy(buffer_list)
-  local selected_items = {}
-
-  for i = to_line, from_line, -1 do
-    table.insert(selected_items, 1, table.remove(reordered, i))
-  end
-
-  local range_size = to_line - from_line + 1
-  local insert_pos
-  if direction == "down" then
-    insert_pos = to_line + 1 - range_size + 1
-  else
-    insert_pos = from_line - 1
-  end
-
-  for _, item in ipairs(selected_items) do
-    table.insert(reordered, insert_pos, item)
-    insert_pos = insert_pos + 1
-  end
-
-  update_buffer_orders(reordered)
-  return reordered
-end
-
 --- Move one buffer of a group up or down by `step` and persist the new order
 --- @param buffer_list table[] Whole list, in stored order
 --- @param tab number|nil Tab of the group; nil for the unassigned group
@@ -144,10 +70,11 @@ end
 --- @return boolean moved false when the move would leave the group
 function M.shift(buffer_list, tab, group_buffers, index, step)
   local target = index + step
-  if not is_valid_index(index, #group_buffers) or not is_valid_index(target, #group_buffers) then
+  local size = #group_buffers
+  if not list_moves.is_valid_index(index, size) or not list_moves.is_valid_index(target, size) then
     return false
   end
-  M.save_group_order(buffer_list, tab, group_buffers, M.move_buffer(index, target, group_buffers))
+  M.save_group_order(buffer_list, tab, group_buffers, list_moves.move_buffer(index, target, group_buffers))
   return true
 end
 
@@ -190,6 +117,10 @@ function M.save_buffer_order(buffer_list)
     })
   end
 
+  -- Groups follow the stored list for members without an order of their tab's own
+  if M.is_enabled() then
+    events.mark_groups_dirty()
+  end
   return session_store.save_buffers(session_name, buffers)
 end
 

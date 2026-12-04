@@ -269,7 +269,7 @@ Detailed behavior with examples lives in [`handbook/`](handbook/):
 - [Sidebar](handbook/sidebar.md) — layout, opening buffers, register, reordering, sorting, preview, marks
 - [Sessions](handbook/sessions.md) — what is saved, where, and how each command behaves
 - [Editing names and files](handbook/edit-mode.md) — aliases, file renames and LSP integration
-- [Lua API and troubleshooting](handbook/api.md)
+- [Lua API and troubleshooting](handbook/api.md) — functions, groups, sessions and events for other plugins
 
 ## 🤝 Contributing
 

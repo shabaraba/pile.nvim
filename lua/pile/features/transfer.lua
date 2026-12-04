@@ -1,5 +1,6 @@
 --- Move and share buffers between tab groups
 local groups = require('pile.buffers.groups')
+local list_moves = require('pile.features.list_moves')
 local membership = require('pile.buffers.membership')
 local reorder = require('pile.features.reorder')
 local window = require('pile.windows')
@@ -95,7 +96,7 @@ function M.shift_rows(rows, from_line, to_line, step, buffer_list)
 
   if first.index + step >= 1 and last.index + step <= #group.buffers then
     local direction = step > 0 and "down" or "up"
-    local moved = reorder.move_range(first.index, last.index, direction, group.buffers)
+    local moved = list_moves.move_range(first.index, last.index, direction, group.buffers)
     reorder.save_group_order(buffer_list, group.tab, group.buffers, moved)
     return group
   end

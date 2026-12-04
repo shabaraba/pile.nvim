@@ -2,7 +2,8 @@
 
 ## Lua API
 
-User commands are the supported interface. For keymaps you can also call these functions directly:
+`require("pile")` is the stable API, for keymaps and for other plugins. Modules under `pile.*`
+other than `pile` itself are internal and may change without notice.
 
 ```lua
 local pile = require("pile")
@@ -11,8 +12,8 @@ pile.setup(opts)               -- optional, see configuration.md
 pile.toggle_sidebar()          -- :PileToggle
 pile.switch_to_next_buffer()   -- :PileGoToNextBuffer
 pile.switch_to_prev_buffer()   -- :PileGoToPrevBuffer
-pile.move_buffer_up()          -- :PileMoveBufferUp
-pile.move_buffer_down()        -- :PileMoveBufferDown
+pile.move_buffer_up()          -- :PileMoveBufferUp; returns whether the buffer moved
+pile.move_buffer_down()        -- :PileMoveBufferDown; returns whether the buffer moved
 pile.tab_label(tabnr)          -- name of tab `tabnr` (nil or 0: current), see below
 ```
 
@@ -20,9 +21,104 @@ pile.tab_label(tabnr)          -- name of tab `tabnr` (nil or 0: current), see b
 vim.keymap.set("n", "<leader>pp", require("pile").toggle_sidebar, { desc = "Pile: toggle sidebar" })
 ```
 
-These functions initialize pile on first use if it has not initialized yet, except `tab_label`,
-which only reads the name. Modules under `pile.*` other than `pile` itself are internal and may
-change without notice.
+Rules that every function follows:
+
+- They initialize pile on first use if it has not initialized yet, except `tab_label`, which only
+  reads the name.
+- They never print or notify. Functions that can fail return `ok, err`: `true` on success, or
+  `false` and a message. The `:Pile*` commands call them and print the outcome.
+- Tables they return are new copies; changing them does not change the sidebar or what sessions
+  save.
+
+### Reading the groups
+
+`get_groups()` returns what the sidebar shows, in the same order: one group per tab, then the
+unassigned group when it has buffers.
+
+```lua
+for _, group in ipairs(require("pile").get_groups()) do
+  print(group.label, #group.buffers)
+end
+```
+
+| Group field | Value |
+|---|---|
+| `tab` | Tabpage handle; `nil` for the unassigned group |
+| `tabnr` | Tab number; `nil` for the unassigned group |
+| `label` | Header text: the name, `Tab N`, or `Unassigned` |
+| `name` | The tab's name (`vim.t.pile_name`); `nil` when it has none |
+| `buffers` | The group's buffers, in sidebar order |
+
+| Buffer field | Value |
+|---|---|
+| `buf` | Buffer number |
+| `path` | Full buffer name |
+| `display_name` | Text of the line: the display name, else the file name (with a directory prefix when names clash) |
+| `alias` | Display name; `nil` when it has none |
+| `modified` | Whether the buffer has unsaved changes |
+| `git_status` | Git status letter (`M`, `A`, `D`, `R`, `?` ...), or `nil` |
+| `window_ids` | Windows of the group's tab that show the buffer |
+
+`get_window_color(winid)` returns the color of a window's indicator, from
+`window_indicator.colors` (such as `"#E06C75"`), or `nil`.
+
+Git status and window colors are kept up to date only while the sidebar is open: `git_status` may
+be out of date and `get_window_color()` may return `nil` while it is closed.
+
+### Sessions
+
+```lua
+pile.get_current_session()      -- name of the current session
+pile.list_sessions()            -- { { name, buffer_count, last_updated }, ... }, by name
+pile.save_session(name)         -- name optional: the current session
+pile.restore_session(name)      -- name optional: the current session
+pile.switch_session(name)       -- save the current session, then restore `name` and make it current
+pile.create_session(name)       -- save the buffers as a new session; the current one stays current
+pile.delete_session(name)       -- neither the current session nor `default`
+```
+
+All but the first two return `ok, err`. `last_updated` is a Unix time (`os.time()`). See
+[sessions.md](sessions.md) for what a session holds.
+
+```lua
+local ok, err = require("pile").switch_session("review")
+if not ok then
+  vim.notify(err, vim.log.levels.WARN)
+end
+```
+
+### Events
+
+pile fires `User` autocmds. `ev.data` holds the details:
+
+| Pattern | When | `ev.data` |
+|---|---|---|
+| `PileGroupsChanged` | A tab's buffers, their order or the tab's name changed, or a tab was opened, closed or moved | `{ tabs = { tabpage, ... } }` |
+| `PileSessionChanged` | After a session is saved, restored (also on startup) or switched to | `{ name, action = "save" \| "restore" \| "switch" }` |
+| `PileSidebarOpened` | After the sidebar opens | `{ buf, win, tab }` |
+| `PileSidebarClosed` | After the sidebar closes | `{ buf, win, tab }` (no longer valid; `win` is nil when the current tab had no sidebar window) |
+
+`PileGroupsChanged` is fired once for all changes made in one turn of the event loop, on the next
+turn. `tabs` lists the tabs whose group changed; it may hold tabs that have closed since, and lists
+every tab when the shared buffer order changed. Read the new state with `get_groups()`:
+
+```lua
+vim.api.nvim_create_autocmd("User", {
+  pattern = "PileGroupsChanged",
+  callback = function()
+    local groups = require("pile").get_groups()
+    -- ...
+  end,
+})
+```
+
+`PileSessionChanged` is fired right away. After a restore or switch, `PileGroupsChanged` follows
+on the next turn. Creating or deleting a session does not change the current session and fires
+nothing, and neither does the automatic save on exit (`session.auto_save`).
+
+The sidebar is open or closed in every tab at once. `PileSidebarOpened` and `PileSidebarClosed`
+are fired when it is toggled, with the window of the current tab; the sidebar windows that appear
+when you enter another tab fire nothing.
 
 ### Showing tab names in the tabline
 
