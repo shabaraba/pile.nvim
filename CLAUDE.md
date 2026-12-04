@@ -34,7 +34,7 @@ lua/pile/
 ├── groups_watch.lua   # Marks groups changed when tabs open, close or move
 ├── health.lua         # :checkhealth pile
 ├── config.lua         # Configuration management with defaults
-├── api/               # Public API parts merged by api/init.lua (sidebar, buffers, tabs, groups, group_create, group_edit, sessions); group_input.lua is a shared helper
+├── api/               # Public API parts merged by api/init.lua (sidebar, buffers, tabs, groups, group_create, group_edit, marks, sessions); group_input.lua is a shared helper
 ├── commands/          # :Pile* command handlers; call the API and print the outcome
 ├── globals.lua        # Shared state (sidebar_buf, sidebar_win)
 ├── log.lua            # Leveled logging (error/warn/info/debug/trace)
@@ -60,6 +60,8 @@ lua/pile/
 │   ├── register.lua   # Sidebar cut/yank/paste register
 │   ├── sort.lua       # :PileSort keys
 │   └── file_rename.lua # Rename files on disk + LSP willRenameFiles/didRenameFiles
+├── registry/
+│   └── mark_providers.lua # Registered mark providers, ordered by priority (no pile.* dependencies)
 ├── storage/
 │   ├── json_store.lua   # Cached, atomically written JSON file
 │   └── session_store.lua # Per-project sessions and aliases (stdpath('data')/pile)
@@ -75,7 +77,8 @@ lua/pile/
         ├── scheduler.lua # Debounces update requests
         ├── render.lua   # Lines, current-buffer highlight, window indicators
         ├── keymaps.lua  # Sidebar keymaps (open, cut/yank/paste, reorder)
-        ├── marks.lua    # Right-aligned unsaved/git status marks
+        ├── marks.lua    # Right-aligned marks from the mark providers; isolates provider errors
+        ├── builtin_marks.lua # git (priority 100) and modified (200) providers
         ├── separators.lua # Virtual lines above tab headers (tab_separator)
         ├── status_watch.lua # Autocmds that refresh modified/git state
         ├── inline_edit.lua # Aliases/tab names edited directly in the sidebar buffer
