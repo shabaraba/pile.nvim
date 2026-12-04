@@ -1,5 +1,16 @@
 # Changelog
 
+## [2.3.0](https://github.com/shabaraba/pile.nvim/compare/v2.2.0...v2.3.0) (2026-12-04)
+
+
+### Features
+
+* **api:** create and update groups from other plugins ([#96](https://github.com/shabaraba/pile.nvim/issues/96)) ([7679fee](https://github.com/shabaraba/pile.nvim/commit/7679fee87746ec18c4840487b7bcad932e636325))
+* **api:** expose groups, sessions and window colors with User events ([#95](https://github.com/shabaraba/pile.nvim/issues/95)) ([5eb57d5](https://github.com/shabaraba/pile.nvim/commit/5eb57d5c902d15335bf25efe849cb79c393f8e0d))
+* **api:** mark providers for sidebar lines ([#97](https://github.com/shabaraba/pile.nvim/issues/97)) ([2acfe48](https://github.com/shabaraba/pile.nvim/commit/2acfe4862a74e30f5b372bcfff03a3853792877d))
+* **api:** sidebar selection and external actions ([#98](https://github.com/shabaraba/pile.nvim/issues/98)) ([4806164](https://github.com/shabaraba/pile.nvim/commit/48061644552ec61458f06c40fc1d9e8fc62b96c1))
+* switch to the tab when opening a buffer of another tab's group ([#88](https://github.com/shabaraba/pile.nvim/issues/88)) ([e4d7a2a](https://github.com/shabaraba/pile.nvim/commit/e4d7a2a0ffc082b4ef74be28deda0b0fbfbd412f))
+
 ## [2.2.0](https://github.com/shabaraba/pile.nvim/compare/v2.1.0...v2.2.0) (2026-10-26)
 
 
