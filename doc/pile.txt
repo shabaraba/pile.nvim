@@ -389,7 +389,8 @@ modules under `pile.` are internal. >lua
     pile.move_buffer_up()     -- returns whether the buffer moved
     pile.move_buffer_down()   -- returns whether the buffer moved
 <
-Every function initializes pile on first use, except |pile.tab_label()|.
+Every function initializes pile on first use, except |pile.tab_label()| and
+the mark provider functions.
 None prints or notifies: functions that can fail return `ok, err`, that is
 `true`, or `false` and a message. The |pile-commands| print the outcome.
 Returned tables are copies; changing them does not change pile's state.
@@ -464,6 +465,31 @@ pile.set_group_name({tab}, {name})
     The last four return `ok, err`; {tab} may be 0 for the current tab.
     Each call redraws the sidebar. Groups are saved in sessions like other
     tabs. Unlisted buffers join a group but are not shown.
+
+                                               *pile.register_mark_provider()*
+pile.register_mark_provider({name}, {fn}, {opts})
+    Add a mark to the right end of buffer lines. When the sidebar draws,
+    {fn} is called with each buffer (the fields of |pile.get_groups()|
+    buffers) and returns `{ text = "*", hl = "Group" }` (hl optional) or nil.
+    Registering {name} again replaces the provider. `opts.priority`
+    (default 50) orders marks left to right, lower first; the built-in
+    providers are "git" (100) and "modified" (200) and cannot be removed.
+
+    {fn} runs while the sidebar draws: keep it fast and call
+    |pile.refresh()| when its state changes. A provider that throws or
+    returns another value is left out and reported once.
+
+                                             *pile.unregister_mark_provider()*
+pile.unregister_mark_provider({name})
+    Remove the provider {name}.
+
+                                                              *pile.refresh()*
+pile.refresh()
+    Redraw the sidebar soon, asking the providers again. Calls in quick
+    succession redraw once.
+
+    These three do not initialize pile, so a plugin may register while it
+    loads. The first two return `ok, err`.
 
                                                            *pile-api-sessions*
 Sessions (|pile-sessions|) of the current project: >lua

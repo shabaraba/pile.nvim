@@ -7,6 +7,7 @@ local PARTS = {
   'groups',
   'group_create',
   'group_edit',
+  'marks',
   'sessions',
 }
 

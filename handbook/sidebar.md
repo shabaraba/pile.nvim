@@ -220,3 +220,6 @@ whether the sidebar is open or not. They do nothing when the current buffer is n
 
 Other porcelain letters (`C`, `U`, `T`) are shown as is. See
 [configuration.md](configuration.md#marks) for when git status is refreshed.
+
+Other plugins can add their own marks next to these; see
+[api.md](api.md#marks-on-buffer-lines).

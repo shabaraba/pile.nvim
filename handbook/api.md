@@ -24,7 +24,7 @@ vim.keymap.set("n", "<leader>pp", require("pile").toggle_sidebar, { desc = "Pile
 Rules that every function follows:
 
 - They initialize pile on first use if it has not initialized yet, except `tab_label`, which only
-  reads the name.
+  reads the name, and the mark provider functions (see below).
 - They never print or notify. Functions that can fail return `ok, err`: `true` on success, or
   `false` and a message. The `:Pile*` commands call them and print the outcome.
 - Tables they return are new copies; changing them does not change the sidebar or what sessions
@@ -122,6 +122,42 @@ sessions like tabs you create yourself.
 Only listed buffers appear in the sidebar (see
 [configuration.md](configuration.md#exclude--include)); a buffer number of an unlisted buffer joins
 the group but is not shown.
+
+### Marks on buffer lines
+
+A mark provider adds a mark to the right end of buffer lines, next to the git status and `●`:
+
+```lua
+local pile = require("pile")
+
+pile.register_mark_provider("my-plugin", function(buffer)
+  if is_busy(buffer.buf) then
+    return { text = "●", hl = "DiagnosticWarn" }
+  end
+end, { priority = 50 })
+
+-- When is_busy() may have changed:
+pile.refresh()
+```
+
+| Function | Does |
+|---|---|
+| `register_mark_provider(name, fn, opts)` | Calls `fn(buffer)` for each buffer line when the sidebar draws. `buffer` has the fields of a `get_groups()` buffer. `fn` returns `{ text, hl }` (`hl` optional) or `nil` for no mark. Registering a name again replaces the provider |
+| `unregister_mark_provider(name)` | Removes the provider |
+| `refresh()` | Redraws the sidebar soon, asking every provider again; calls in quick succession redraw once |
+
+`opts.priority` (default `50`) orders the marks from left to right, lower first. The built-in
+providers are `git` (`100`) and `modified` (`200`); they cannot be removed or replaced (turn them
+off with `marks.git` / `marks.modified`). The marks of all providers are joined with spaces into
+the right-aligned part of the line.
+
+Providers run while the sidebar draws, so keep them fast: compute the state elsewhere and call
+`refresh()` when it changes. When a provider throws or returns something other than `nil` or a
+`{ text, hl }` table, its mark is left out, the error is logged, and a notification is shown once
+(again after the provider is registered anew); the rest of the sidebar draws as usual.
+
+These functions and `refresh()` do not initialize pile, so a plugin may register its provider while
+it loads, before your `setup()`. All but `refresh()` return `ok, err`.
 
 ### Sessions
 
