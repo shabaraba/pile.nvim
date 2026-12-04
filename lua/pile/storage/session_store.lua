@@ -4,7 +4,7 @@ local git_utils = require('pile.utils.git')
 
 local M = {}
 
-local DEFAULT_SESSION = 'default'
+M.DEFAULT_SESSION = 'default'
 
 local store_cache = {}
 local project_id_cache = {}
@@ -52,7 +52,7 @@ local function get_store()
     filepath = data_path,
     default_data = {
       version = 1,
-      current_session = DEFAULT_SESSION,
+      current_session = M.DEFAULT_SESSION,
       sessions = {}
     }
   })
@@ -92,7 +92,7 @@ end
 
 function M.get_current_session_name()
   local data = get_store().read()
-  return data.current_session or DEFAULT_SESSION
+  return data.current_session or M.DEFAULT_SESSION
 end
 
 function M.get_current_session()
@@ -141,7 +141,7 @@ function M.set_current_session(name)
 end
 
 function M.delete_session(name)
-  if name == DEFAULT_SESSION then
+  if name == M.DEFAULT_SESSION then
     log.warn("Cannot delete default session")
     return false
   end
@@ -153,7 +153,7 @@ function M.delete_session(name)
 
     data.sessions[name] = nil
     if data.current_session == name then
-      data.current_session = DEFAULT_SESSION
+      data.current_session = M.DEFAULT_SESSION
     end
     return data
   end)

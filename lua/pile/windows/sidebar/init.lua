@@ -7,21 +7,17 @@ local render = require 'pile.windows.sidebar.render'
 local keymaps = require 'pile.windows.sidebar.keymaps'
 local inline_edit = require 'pile.windows.sidebar.inline_edit'
 local status_watch = require 'pile.windows.sidebar.status_watch'
+local scheduler = require 'pile.windows.sidebar.scheduler'
 local wins = require 'pile.windows.sidebar.wins'
-
-local uv = vim.uv or vim.loop
+local events = require 'pile.events'
 
 local buffer_list = {}
 local rows = {}
 local opened = false
 local augroup = vim.api.nvim_create_augroup("PileSidebar", { clear = true })
-local UPDATE_DEBOUNCE_MS = 20
 -- oil.nvim finishes its own buffer bookkeeping asynchronously after FileType,
 -- so that path has always waited longer before reading buffer state (see 912c3ef).
 local OIL_SETTLE_MS = 200
-
-local update_timer = nil
-local pending_delay = nil
 
 local M = {}
 
@@ -87,6 +83,11 @@ function M.open()
   preview.attach(M)
   M._is_opening = false
   status_watch.refresh_git()
+  events.emit("PileSidebarOpened", {
+    buf = globals.sidebar_buf,
+    win = win,
+    tab = vim.api.nvim_get_current_tabpage(),
+  })
 end
 
 function M.is_opened()
@@ -102,6 +103,7 @@ function M.close()
   opened = false
   preview.close()
   local current = vim.api.nvim_get_current_tabpage()
+  local closed = { buf = globals.sidebar_buf, win = wins.get(current), tab = current }
   for tab in pairs(wins.all()) do
     if tab ~= current then
       wins.close(tab)
@@ -113,6 +115,7 @@ function M.close()
     vim.api.nvim_buf_delete(globals.sidebar_buf, { force = true })
   end
   globals.sidebar_buf = nil
+  events.emit("PileSidebarClosed", closed)
 end
 
 function M.toggle()
@@ -133,33 +136,18 @@ end
 --- Resume sidebar updates and redraw once
 function M.resume()
   M._suspended = false
-  pending_delay = nil
+  scheduler.reset()
   M.update()
   status_watch.refresh_git()
 end
 
 --- Request an update, coalescing bursts of events into a single redraw
---- @param delay number|nil Milliseconds to wait; defaults to UPDATE_DEBOUNCE_MS
+--- @param delay number|nil Milliseconds to wait; see scheduler.request()
 function M.schedule_update(delay)
   if M._suspended or M._is_opening then
     return
   end
-
-  delay = delay or UPDATE_DEBOUNCE_MS
-  -- A pending longer wait must not be cut short by a later quick event
-  if pending_delay and pending_delay > delay then
-    delay = pending_delay
-  end
-  pending_delay = delay
-
-  if not update_timer then
-    update_timer = uv.new_timer()
-  end
-  update_timer:stop()
-  update_timer:start(delay, 0, vim.schedule_wrap(function()
-    pending_delay = nil
-    M.update()
-  end))
+  scheduler.request(delay, M.update)
 end
 
 function M.update()

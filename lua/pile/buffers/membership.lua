@@ -2,23 +2,40 @@
 --- A buffer joins the current tab when it is added or entered there and stays a
 --- member whether or not a window shows it. Buffers that belong to no open tab
 --- are "unassigned". A tab may also keep its own order of its members.
+local events = require('pile.events')
+local filter = require('pile.buffers.filter')
+
 local M = {}
 
 local members = {}
 local orders = {}
 local quiet = false
 
+-- Internal buffers (the sidebar, previews, pickers) join tabs too, but no group shows them
+local function mark_if_shown(tab, buf)
+  if filter.is_trackable_buffer(buf) then
+    events.mark_groups_dirty(tab)
+  end
+end
+
 function M.add(tab, buf)
   members[tab] = members[tab] or {}
-  members[tab][buf] = true
+  if not members[tab][buf] then
+    members[tab][buf] = true
+    mark_if_shown(tab, buf)
+  end
 end
 
 function M.remove(tab, buf)
+  local was_member = M.has(tab, buf)
   if members[tab] then
     members[tab][buf] = nil
   end
   if orders[tab] then
     orders[tab][buf] = nil
+  end
+  if was_member then
+    mark_if_shown(tab, buf)
   end
 end
 
@@ -40,12 +57,16 @@ end
 --- Record the order of a tab's members; members left out rank after them
 --- @param bufs number[]
 function M.set_order(tab, bufs)
-  orders[tab] = {}
+  local order = {}
   for rank, buf in ipairs(bufs) do
     if M.has(tab, buf) then
-      orders[tab][buf] = rank
+      order[buf] = rank
     end
   end
+  if not vim.deep_equal(order, orders[tab] or {}) then
+    events.mark_groups_dirty(tab)
+  end
+  orders[tab] = order
 end
 
 --- Make `bufs`, in this order, the only members of `tab`
@@ -56,6 +77,7 @@ function M.reset(tab, bufs)
     M.add(tab, buf)
   end
   M.set_order(tab, bufs)
+  events.mark_groups_dirty(tab)
 end
 
 --- @return table<number, number>|nil Rank of each ordered member of `tab`
@@ -65,6 +87,11 @@ end
 
 --- Drop every tab's own order so that groups follow the buffer list again
 function M.clear_orders()
+  for tab, order in pairs(orders) do
+    if next(order) ~= nil then
+      events.mark_groups_dirty(tab)
+    end
+  end
   orders = {}
 end
 
@@ -116,7 +143,7 @@ end
 
 --- @param group number Augroup the autocmds belong to
 function M.setup(group)
-  seed()
+  events.silently(seed)
 
   vim.api.nvim_create_autocmd({"BufAdd", "BufEnter", "BufWinEnter"}, {
     group = group,

@@ -379,16 +379,93 @@ PileGitUntracked        ?                              Links to |hl-Comment|
 ==============================================================================
 9. LUA API                                                          *pile-api*
 
->lua
+`require("pile")` is the stable API, for keymaps and other plugins. Other
+modules under `pile.` are internal. >lua
     local pile = require("pile")
     pile.setup(opts)
     pile.toggle_sidebar()
     pile.switch_to_next_buffer()
     pile.switch_to_prev_buffer()
-    pile.move_buffer_up()
-    pile.move_buffer_down()
+    pile.move_buffer_up()     -- returns whether the buffer moved
+    pile.move_buffer_down()   -- returns whether the buffer moved
 <
-Other modules under `pile.` are internal.
+Every function initializes pile on first use, except |pile.tab_label()|.
+None prints or notifies: functions that can fail return `ok, err`, that is
+`true`, or `false` and a message. The |pile-commands| print the outcome.
+Returned tables are copies; changing them does not change pile's state.
+
+                                                           *pile.get_groups()*
+pile.get_groups()
+    Return the groups the sidebar shows, in its order: one per tab, then the
+    unassigned group when it has buffers. Each group has these fields:
+
+    tab           Tabpage handle; nil for the unassigned group
+    tabnr         Tab number; nil for the unassigned group
+    label         Header text: the name, "Tab N" or "Unassigned"
+    name          The tab's name (|pile-tab-names|), or nil
+    buffers       List of buffers, in sidebar order
+
+    Each buffer has these fields:
+
+    buf           Buffer number
+    path          Full buffer name
+    display_name  Text of the line: display name, else file name
+    alias         Display name, or nil
+    modified      Whether the buffer has unsaved changes
+    git_status    Git status letter ("M", "A", "?" ...), or nil
+    window_ids    Windows of the group's tab that show the buffer
+
+    `git_status` is kept up to date only while the sidebar is open.
+
+                                                     *pile.get_window_color()*
+pile.get_window_color({winid})
+    Return the color of the indicator of window {winid}, from
+    `window_indicator.colors` (such as "#E06C75"), or nil. Colors are given
+    while the sidebar draws, so a window it has not drawn has none.
+
+                                                           *pile-api-sessions*
+Sessions (|pile-sessions|) of the current project: >lua
+    pile.get_current_session()    -- name of the current session
+    pile.list_sessions()          -- { { name, buffer_count,
+                                  --     last_updated }, ... }
+    pile.save_session(name)       -- name optional
+    pile.restore_session(name)    -- name optional
+    pile.switch_session(name)
+    pile.create_session(name)
+    pile.delete_session(name)
+<
+    All but the first two return `ok, err`. They behave like the commands
+    of the same names; `last_updated` is a Unix time.
+
+                                    *pile-events* *PileGroupsChanged*
+                                    *PileSessionChanged* *PileSidebarOpened*
+                                    *PileSidebarClosed*
+pile fires |User| autocmds; `ev.data` holds the details.
+
+PileGroupsChanged   A tab's buffers, their order or its name changed, or
+                    a tab was opened, closed or moved. Fired once, on the
+                    next turn of the event loop, for all changes made in
+                    one. `data.tabs` lists the tabs whose group changed;
+                    it may hold closed tabs. Read |pile.get_groups()|.
+PileSessionChanged  After a session is saved, restored (also on startup)
+                    or switched to. `data = { name, action }` where
+                    action is "save", "restore" or "switch". Creating or
+                    deleting a session and the automatic save on exit
+                    fire nothing.
+PileSidebarOpened   After the sidebar opens. `data = { buf, win, tab }`.
+PileSidebarClosed   After the sidebar closes. `data = { buf, win, tab }`;
+                    buf and win are no longer valid, and win is nil when
+                    the current tab had no sidebar window.
+                    Both are fired when the sidebar is toggled, with the
+                    current tab; entering another tab fires nothing.
+>lua
+    vim.api.nvim_create_autocmd("User", {
+      pattern = "PileGroupsChanged",
+      callback = function()
+        local groups = require("pile").get_groups()
+      end,
+    })
+<
 
                                                             *pile.tab_label()*
 pile.tab_label({tabnr})

@@ -44,6 +44,7 @@ function M.move(tab, step)
   vim.cmd('noautocmd ' .. number .. 'tabnext')
   local ok, err = pcall(vim.cmd, 'tabmove ' .. (step > 0 and '+1' or '-1'))
   vim.cmd('noautocmd ' .. vim.api.nvim_tabpage_get_number(current) .. 'tabnext')
+  require('pile.events').request_check()
   return report(ok, err)
 end
 
