@@ -1,5 +1,6 @@
 --- What a session stores: the saveable buffers and the split layout of every tab
 local layout = require('pile.windows.layout')
+local tab_flags = require('pile.tab_flags')
 local tab_groups = require('pile.features.session.tab_groups')
 
 local M = {}
@@ -33,7 +34,8 @@ end
 --- Stores each tab's winlayout() tree with each window's file and size so
 --- restore can rebuild the same tabs, horizontal/vertical splits and proportions.
 --- Windows without a saveable file (sidebar, terminals, help) are left out, and
---- so are tabs that hold neither such a window nor a saveable buffer.
+--- so are tabs that hold neither such a window nor a saveable buffer, and
+--- transient tabs (see tab_flags).
 --- @param buffers table[] From M.buffers()
 --- @return table|nil Layout {version = 4, tabs = {{tree, name, buffers}...}, current_tab} or nil if no tab qualifies
 function M.window_layout(buffers)
@@ -67,7 +69,7 @@ function M.window_layout(buffers)
 
     local tree = layout.capture(is_excluded, tab)
     local entry = tab_groups.capture(tab, buffers)
-    if tree or #entry.buffers > 0 then
+    if (tree or #entry.buffers > 0) and not tab_flags.is_transient(tab) then
       entry.tree = tree and serialize(tree)
       table.insert(tabs, entry)
       if tab == current_tab then

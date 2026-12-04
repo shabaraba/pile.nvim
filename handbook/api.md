@@ -65,6 +65,64 @@ end
 Git status and window colors are kept up to date only while the sidebar is open: `git_status` may
 be out of date and `get_window_color()` may return `nil` while it is closed.
 
+### Creating and updating groups
+
+A group is a tab, so creating a group opens a tab. To show a changing list (such as the files
+changed in the last step of a task) under one header, find the group by name and update it instead
+of creating a new one each time.
+
+```lua
+local pile = require("pile")
+
+--- Show `paths` (full paths), in this order, in the group named `name`
+local function show(name, paths)
+  local tab = pile.find_group(name)
+  if not tab then
+    return pile.create_group({ name = name, paths = paths, focus = false })
+  end
+  -- Add first, so that the group never runs empty while its windows switch buffers
+  pile.add_to_group(tab, paths)
+  local bufs = vim.tbl_map(vim.fn.bufnr, paths)
+  for _, group in ipairs(pile.get_groups()) do
+    if group.tab == tab then
+      local stale = vim.tbl_filter(function(b) return not vim.tbl_contains(bufs, b.buf) end, group.buffers)
+      pile.remove_from_group(tab, vim.tbl_map(function(b) return b.buf end, stale))
+    end
+  end
+  pile.set_group_order(tab, bufs)
+  return tab
+end
+```
+
+The three calls run in one turn of the event loop, so `PileGroupsChanged` fires once.
+
+| Function | Does |
+|---|---|
+| `create_group(opts)` | Opens a last tab named `opts.name` whose group holds `opts.paths` (file paths) or `opts.bufs` (buffer numbers), in this order. Returns the tabpage, or `nil, err` |
+| `find_group(name)` | Returns the first tab with this name, or `nil`. `Tab N` labels of unnamed tabs never match |
+| `add_to_group(tab, items)` | Adds file paths and buffer numbers to the end of the group; buffers it already has stay where they are |
+| `remove_from_group(tab, bufs)` | Takes buffers out of the group. Its windows showing them switch to another of its buffers, or to a new empty buffer when it has no other; the buffers stay open |
+| `set_group_order(tab, bufs)` | Puts the group's buffers in this order; buffers left out follow in their current order |
+| `set_group_name(tab, name)` | Names the tab; `nil` or `""` removes the name |
+
+`create_group()` options:
+
+| Option | Default | |
+|---|---|---|
+| `name` | required | Tab name |
+| `paths` / `bufs` | `{}` | Give one of them. A path without a buffer gets a listed buffer; the file is read when shown |
+| `focus` | `true` | `false` stays on the current tab |
+| `persist` | `true` | `false` leaves the tab out of sessions. Its buffers are still saved and come back unassigned |
+
+All but `create_group` and `find_group` return `ok, err`. `tab` may be `0` for the current tab.
+Each call redraws the sidebar, and `PileGroupsChanged` fires once for it (or once for several
+calls made together). Groups are saved in
+sessions like tabs you create yourself.
+
+Only listed buffers appear in the sidebar (see
+[configuration.md](configuration.md#exclude--include)); a buffer number of an unlisted buffer joins
+the group but is not shown.
+
 ### Sessions
 
 ```lua

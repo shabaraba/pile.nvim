@@ -33,7 +33,8 @@ The file is written atomically (temporary file + rename), so a failed write cann
   Windows that do not show a saveable file (the sidebar, terminals, help) are left out.
 - **Tab groups** — for every tab page, its name and the buffers that belong to it, in the order of
   its group. Buffers that belong to no tab are saved as well and come back under `Unassigned`.
-  A tab that has neither a saveable window nor a saveable buffer is not saved.
+  A tab that has neither a saveable window nor a saveable buffer is not saved, nor is a tab that
+  a plugin created with `persist = false` (see [api.md](api.md#creating-and-updating-groups)).
 
 ## What restore does
 

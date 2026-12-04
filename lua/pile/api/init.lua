@@ -5,6 +5,8 @@ local PARTS = {
   'buffers',
   'tabs',
   'groups',
+  'group_create',
+  'group_edit',
   'sessions',
 }
 

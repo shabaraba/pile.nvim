@@ -423,6 +423,48 @@ pile.get_window_color({winid})
     `window_indicator.colors` (such as "#E06C75"), or nil. Colors are given
     while the sidebar draws, so a window it has not drawn has none.
 
+                                                         *pile.create_group()*
+pile.create_group({opts})
+    Open a last tab named `opts.name` whose group holds the buffers given,
+    in this order. Return the tabpage, or nil and a message. {opts}:
+
+    name      Tab name (required)
+    paths     List of file paths; a path without a buffer gets a listed
+              buffer, read when it is shown
+    bufs      List of buffer numbers, instead of `paths`
+    focus     false stays on the current tab (default true)
+    persist   false leaves the tab out of sessions; its buffers are still
+              saved and come back unassigned (default true)
+
+                                                           *pile.find_group()*
+pile.find_group({name})
+    Return the first tab named {name}, or nil. "Tab N" labels never match.
+    Update the group it returns instead of creating a new one each time.
+
+                                                         *pile.add_to_group()*
+pile.add_to_group({tab}, {items})
+    Add file paths and buffer numbers {items} to the end of the group of
+    {tab}. Buffers it already has stay where they are.
+
+                                                    *pile.remove_from_group()*
+pile.remove_from_group({tab}, {bufs})
+    Take buffers {bufs} out of the group of {tab}. Its windows showing them
+    switch to another of its buffers; the buffers stay open. When the group
+    has no other buffer, those windows show a new empty buffer.
+
+                                                      *pile.set_group_order()*
+pile.set_group_order({tab}, {bufs})
+    Put the group's buffers in the order {bufs}; buffers left out follow in
+    their current order.
+
+                                                       *pile.set_group_name()*
+pile.set_group_name({tab}, {name})
+    Name {tab}; nil or "" removes the name.
+
+    The last four return `ok, err`; {tab} may be 0 for the current tab.
+    Each call redraws the sidebar. Groups are saved in sessions like other
+    tabs. Unlisted buffers join a group but are not shown.
+
                                                            *pile-api-sessions*
 Sessions (|pile-sessions|) of the current project: >lua
     pile.get_current_session()    -- name of the current session
