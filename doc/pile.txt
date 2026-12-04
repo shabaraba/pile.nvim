@@ -83,6 +83,7 @@ Defaults: >lua
       window_picker = {},
       exclude = { filenames = {}, filetypes = {}, buftypes = {} },
       include = { filenames = {}, filetypes = {}, buftypes = {} },
+      actions = {},
       debug = { enabled = false, level = "info" },
     }
 <
@@ -162,6 +163,18 @@ only when they are loaded and match `include`. Buffers without a name,
 matching `exclude` are hidden; `exclude` wins over `include`. >lua
     exclude = { buftypes = { "terminal" } },
     include = { filetypes = { "toggleterm" } },
+<
+                                                      *pile-config-actions*
+actions                 Keys of the sidebar actions other plugins register
+                        (|pile.register_action()|), by action name:
+                        `{ keys = "ga" }` (or a list) replaces its keys,
+                        false leaves it unmapped. Keys the sidebar already
+                        uses keep their meaning; the action is not mapped
+                        to them and a warning is shown. >lua
+    actions = {
+      ["my-plugin.add"] = { keys = "ga" },
+      ["other-plugin.thing"] = false,
+    },
 <
                                                         *pile-config-debug*
 debug.enabled           Send pile's log to |vim.notify()|.
@@ -390,7 +403,7 @@ modules under `pile.` are internal. >lua
     pile.move_buffer_down()   -- returns whether the buffer moved
 <
 Every function initializes pile on first use, except |pile.tab_label()| and
-the mark provider functions.
+the mark provider, action and selection functions.
 None prints or notifies: functions that can fail return `ok, err`, that is
 `true`, or `false` and a message. The |pile-commands| print the outcome.
 Returned tables are copies; changing them does not change pile's state.
@@ -490,6 +503,35 @@ pile.refresh()
 
     These three do not initialize pile, so a plugin may register while it
     loads. The first two return `ok, err`.
+
+                                                        *pile.get_selection()*
+pile.get_selection()
+    Return what the sidebar's cursor line or visual selection points at:
+    `{ buffers = {...}, group = {...} }`. `buffers` lists each buffer once
+    (fields as in |pile.get_groups()|); a header line stands for all
+    buffers of its group. `group` is set when exactly one header line is
+    selected. Return nil outside the sidebar and in its path editor.
+
+                                                      *pile.register_action()*
+pile.register_action({name}, {def})
+    Map keys in the sidebar that call `def.fn(selection)`, where selection
+    is what |pile.get_selection()| returns. {def}:
+
+    keys      A key or a list of keys
+    fn        Function called with the selection
+    desc      Description shown in |:map| (optional)
+    modes     List of "n" and/or "x" (default { "n" })
+
+    Registering {name} again replaces the action. Users can change its keys
+    or turn it off with |pile-config-actions|. A key the sidebar already
+    uses keeps its meaning; the action is not mapped to it and a warning is
+    shown. Actions do not run in the path editor (|pile-edit|).
+
+                                                    *pile.unregister_action()*
+pile.unregister_action({name})
+    Remove the keys of action {name}.
+
+    These three do not initialize pile. The last two return `ok, err`.
 
                                                            *pile-api-sessions*
 Sessions (|pile-sessions|) of the current project: >lua

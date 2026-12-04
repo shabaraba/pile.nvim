@@ -173,6 +173,8 @@ require("pile").setup({
     buftypes = {},
   },
 
+  actions = {},             -- keys of sidebar actions other plugins register; see handbook/configuration.md
+
   debug = {
     enabled = false,
     level = "info",         -- "error" | "warn" | "info" | "debug" | "trace"
@@ -227,6 +229,9 @@ Close the sidebar with `:PileToggle` or `:close`; either closes it in every tab.
 cleared when you leave the sidebar window. On a tab header line, `<CR>`, `o` / `O`, `D` and
 `<C-j>` / `<C-k>` act on the tab (not on the `Unassigned` header), the other keys that act on a
 buffer do nothing, and `p` / `P` put at the top of that group.
+
+Other plugins can add keys of their own (`:map` lists them as `Pile: ...`); change or turn them off
+with the `actions` option (see [handbook/configuration.md](handbook/configuration.md#actions)).
 
 To show tab names in the tabline, set `tabline.enabled = true`, or, with a tabline plugin such as
 lualine, call `require("pile").tab_label(tabnr)` from it (see

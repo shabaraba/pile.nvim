@@ -53,6 +53,7 @@ function M.setup(opts)
   require("pile.tabline").apply(config.tabline.enabled)
   require("pile.highlights").setup()
   require("pile.autocmds").setup()
+  require("pile.windows.sidebar.action_keymaps").reapply()
   schedule_auto_restore()
 end
 
