@@ -34,7 +34,7 @@ lua/pile/
 ├── groups_watch.lua   # Marks groups changed when tabs open, close or move
 ├── health.lua         # :checkhealth pile
 ├── config.lua         # Configuration management with defaults
-├── api/               # Public API parts merged by api/init.lua (sidebar, buffers, tabs, groups, sessions)
+├── api/               # Public API parts merged by api/init.lua (sidebar, buffers, tabs, groups, group_create, group_edit, sessions); group_input.lua is a shared helper
 ├── commands/          # :Pile* command handlers; call the API and print the outcome
 ├── globals.lua        # Shared state (sidebar_buf, sidebar_win)
 ├── log.lua            # Leveled logging (error/warn/info/debug/trace)
@@ -42,6 +42,7 @@ lua/pile/
 ├── git_status.lua     # Async `git status --porcelain` cache per repository
 ├── window_colors.lua  # Color assignment for window indicators
 ├── tab_names.lua      # Tab names in the tab-local variable `pile_name`
+├── tab_flags.lua      # Transient tabs (`pile_transient`) that sessions leave out
 ├── tabline.lua        # Optional 'tabline' showing tab names (tabline.enabled)
 ├── buffers/
 │   ├── init.lua       # Buffer list, aliases, open in window, next/prev navigation
