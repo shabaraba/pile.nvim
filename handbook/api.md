@@ -24,7 +24,7 @@ vim.keymap.set("n", "<leader>pp", require("pile").toggle_sidebar, { desc = "Pile
 Rules that every function follows:
 
 - They initialize pile on first use if it has not initialized yet, except `tab_label`, which only
-  reads the name, and the mark provider functions (see below).
+  reads the name, and the mark provider, action and selection functions (see below).
 - They never print or notify. Functions that can fail return `ok, err`: `true` on success, or
   `false` and a message. The `:Pile*` commands call them and print the outcome.
 - Tables they return are new copies; changing them does not change the sidebar or what sessions
@@ -158,6 +158,53 @@ Providers run while the sidebar draws, so keep them fast: compute the state else
 
 These functions and `refresh()` do not initialize pile, so a plugin may register its provider while
 it loads, before your `setup()`. All but `refresh()` return `ok, err`.
+
+### Sidebar selection and actions
+
+`get_selection()` returns what the sidebar's cursor line, or its visual selection, points at:
+
+```lua
+{
+  buffers = { ... },   -- buffers with the fields of get_groups() buffers, each once
+  group = { ... },     -- the group (fields of get_groups()) when exactly one header line is selected
+}
+```
+
+A header line stands for all buffers of its group. `get_selection()` returns `nil` when the current
+window is not the sidebar, and while the sidebar shows its path editor (`e`).
+
+`register_action(name, def)` maps keys in the sidebar that call `def.fn(selection)`:
+
+```lua
+require("pile").register_action("my-plugin.add", {
+  keys = "ga",               -- a key or a list of keys
+  modes = { "n", "x" },      -- normal and/or visual mode; default { "n" }
+  desc = "Add to my plugin", -- shown as "Pile: Add to my plugin" in :map
+  fn = function(selection)
+    for _, buffer in ipairs(selection.buffers) do
+      -- ...
+    end
+  end,
+})
+```
+
+| Function | Does |
+|---|---|
+| `register_action(name, def)` | Maps the action in the sidebar. Registering a name again replaces the action |
+| `unregister_action(name)` | Removes the action's keys |
+| `get_selection()` | See above |
+
+The keys work only in the sidebar buffer. In visual mode, the action gets the selected lines and the
+selection ends. Actions do not run while the sidebar's path editor (`e`) is open. If `fn` throws,
+the error is logged and shown.
+
+Users choose the keys with the [`actions` option](configuration.md#actions): it can replace an
+action's keys or turn it off, by the name you registered. A key the sidebar already uses (`dd`,
+`p`, `<CR>` ...) keeps its built-in meaning: the action is not mapped to it and a warning is shown.
+Prefix names with your plugin's name to keep them apart.
+
+These functions do not initialize pile, so a plugin may register its actions while it loads.
+`register_action` and `unregister_action` return `ok, err`.
 
 ### Sessions
 

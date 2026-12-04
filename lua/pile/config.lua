@@ -90,6 +90,8 @@ M.setup = function(opts)
     }
   end
 
+  M.actions = set_default("actions", {})
+
   M.session = {
     auto_save = set_default("session.auto_save", true),
     auto_restore = set_default("session.auto_restore", true),

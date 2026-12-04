@@ -34,7 +34,7 @@ lua/pile/
 ├── groups_watch.lua   # Marks groups changed when tabs open, close or move
 ├── health.lua         # :checkhealth pile
 ├── config.lua         # Configuration management with defaults
-├── api/               # Public API parts merged by api/init.lua (sidebar, buffers, tabs, groups, group_create, group_edit, marks, sessions); group_input.lua is a shared helper
+├── api/               # Public API parts merged by api/init.lua (sidebar, buffers, tabs, groups, group_create, group_edit, marks, actions, sessions); group_input.lua is a shared helper
 ├── commands/          # :Pile* command handlers; call the API and print the outcome
 ├── globals.lua        # Shared state (sidebar_buf, sidebar_win)
 ├── log.lua            # Leveled logging (error/warn/info/debug/trace)
@@ -61,7 +61,8 @@ lua/pile/
 │   ├── sort.lua       # :PileSort keys
 │   └── file_rename.lua # Rename files on disk + LSP willRenameFiles/didRenameFiles
 ├── registry/
-│   └── mark_providers.lua # Registered mark providers, ordered by priority (no pile.* dependencies)
+│   ├── mark_providers.lua # Registered mark providers, ordered by priority (no pile.* dependencies)
+│   └── actions.lua    # Registered sidebar actions; applies the `actions` option
 ├── storage/
 │   ├── json_store.lua   # Cached, atomically written JSON file
 │   └── session_store.lua # Per-project sessions and aliases (stdpath('data')/pile)
@@ -77,6 +78,8 @@ lua/pile/
         ├── scheduler.lua # Debounces update requests
         ├── render.lua   # Lines, current-buffer highlight, window indicators
         ├── keymaps.lua  # Sidebar keymaps (open, cut/yank/paste, reorder)
+        ├── action_keymaps.lua # Keys of registered actions; built-in keys win
+        ├── selection.lua # Buffers/group under the cursor or visual selection
         ├── marks.lua    # Right-aligned marks from the mark providers; isolates provider errors
         ├── builtin_marks.lua # git (priority 100) and modified (200) providers
         ├── separators.lua # Virtual lines above tab headers (tab_separator)
@@ -109,6 +112,7 @@ lua/pile/
 - `<C-j>`/`<C-k>` reorder (normal and visual)
 - Editing a line in place (`ciw`, `cc` ...) sets an alias, or a tab name on a header
 - `e` edit file paths (`:w` applies, `q` cancels)
+- Keys of actions other plugins register (`register_action`); the `actions` option remaps or disables them
 
 ## Configuration
 

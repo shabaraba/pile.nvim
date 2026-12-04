@@ -166,6 +166,29 @@ exclude = { filenames = { "^fugitive://" } },
 `exclude` / `include` only affect the sidebar and `:PileGoTo*Buffer`. Sessions save every named
 file buffer regardless (see [sessions.md](sessions.md)).
 
+## `actions`
+
+Other plugins can map keys in the sidebar for their own actions (see
+[api.md](api.md#sidebar-selection-and-actions)). `actions` changes those keys, by the name the
+plugin registered the action under:
+
+```lua
+actions = {
+  ["my-plugin.add"] = { keys = "ga" },        -- use ga instead of the plugin's key
+  ["my-plugin.open"] = { keys = { "go", "gO" } },
+  ["other-plugin.thing"] = false,             -- do not map this action
+},
+```
+
+| Value | Effect |
+| --- | --- |
+| `{ keys = string \| string[] }` | Map the action to these keys instead of its own |
+| `false` | Do not map the action |
+
+Names that no plugin registers are ignored. Keys the sidebar already uses (`dd`, `p`, `<CR>` ...)
+keep their built-in meaning; an action given one of them is not mapped to it, and a warning is
+shown.
+
 ## `debug`
 
 | Key | Default | Description |
