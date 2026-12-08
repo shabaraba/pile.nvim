@@ -1,5 +1,12 @@
 # Changelog
 
+## [2.3.1](https://github.com/shabaraba/pile.nvim/compare/v2.3.0...v2.3.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **sidebar:** conceal the tail of long names so marks and icons fit ([#101](https://github.com/shabaraba/pile.nvim/issues/101)) ([16ffde2](https://github.com/shabaraba/pile.nvim/commit/16ffde2e6ec4515d86db335a06c34df6bb201a00))
+
 ## [2.3.0](https://github.com/shabaraba/pile.nvim/compare/v2.2.0...v2.3.0) (2026-12-04)
 
 
