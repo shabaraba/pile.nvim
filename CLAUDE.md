@@ -83,6 +83,7 @@ lua/pile/
         ├── marks.lua    # Right-aligned marks from the mark providers; isolates provider errors
         ├── builtin_marks.lua # git (priority 100) and modified (200) providers
         ├── separators.lua # Virtual lines above tab headers (tab_separator)
+        ├── truncate.lua # Conceals the tail of a name (shown as …) so marks, icon and indicator fit the width
         ├── status_watch.lua # Autocmds that refresh modified/git state
         ├── inline_edit.lua # Aliases/tab names edited directly in the sidebar buffer
         ├── edit_mode.lua  # Editable path buffer for file renames (e)
