@@ -61,6 +61,8 @@ function M.open(buf)
 
   vim.api.nvim_win_set_buf(win, buf)
   vim.wo[win].winfixwidth = true
+  vim.wo[win].conceallevel = 2
+  vim.wo[win].concealcursor = 'n'
   vim.api.nvim_win_set_width(win, WIDTH)
 
   -- The split takes its columns from the rightmost window; spread the loss

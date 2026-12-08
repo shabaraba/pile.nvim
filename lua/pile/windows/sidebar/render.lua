@@ -4,6 +4,8 @@ local config = require 'pile.config'
 local icons = require 'pile.icons'
 local marks = require 'pile.windows.sidebar.marks'
 local separators = require 'pile.windows.sidebar.separators'
+local truncate = require 'pile.windows.sidebar.truncate'
+local wins = require 'pile.windows.sidebar.wins'
 
 local ns_id = vim.api.nvim_create_namespace('pile_line_decorations')
 
@@ -141,8 +143,54 @@ local function set_virt_text(line, virt_text, pos)
   end
 end
 
+-- line (0-based) -> { offset, id } of each name whose tail is currently concealed or revealed
+local cuts = {}
+
+local function conceal_tail(line, cut)
+  local text = vim.api.nvim_buf_get_lines(globals.sidebar_buf, line, line + 1, false)[1]
+  if not text or #text <= cut.offset then
+    return
+  end
+  cut.id = vim.api.nvim_buf_set_extmark(globals.sidebar_buf, ns_id, line, cut.offset, {
+    id = cut.id,
+    end_col = #text,
+    conceal = truncate.ELLIPSIS,
+    priority = 100,
+  })
+end
+
+--- Hide the tail of a name that would run under the right-aligned decorations
+local function conceal_overflow(line, text, text_width, decorations_width)
+  local gap = decorations_width > 0 and 1 or 0
+  local offset = truncate.cut_offset(text, text_width - decorations_width - gap)
+  if offset then
+    cuts[line] = { offset = offset }
+    conceal_tail(line, cuts[line])
+  end
+end
+
+--- Show a name in full while the cursor is on its hidden tail, so an edit never reaches text that is not visible
+function M.reveal_cursor_tail()
+  local win = wins.get()
+  if not win or vim.api.nvim_get_current_win() ~= win then
+    return
+  end
+  local row, col = unpack(vim.api.nvim_win_get_cursor(win))
+  for line, cut in pairs(cuts) do
+    local reveal = row - 1 == line and col >= cut.offset
+    if reveal and cut.id then
+      vim.api.nvim_buf_del_extmark(globals.sidebar_buf, ns_id, cut.id)
+      cut.id = nil
+    elseif not reveal and not cut.id then
+      conceal_tail(line, cut)
+    end
+  end
+end
+
 local function apply_decorations(rows)
   vim.api.nvim_buf_clear_namespace(globals.sidebar_buf, ns_id, 0, -1)
+  cuts = {}
+  local text_width = truncate.text_width(wins.get())
 
   if window_indicators_enabled() then
     window_colors.cleanup()
@@ -157,10 +205,17 @@ local function apply_decorations(rows)
       if indicator_style() == "line" then
         set_line_indicator(i - 1, line_window(window_ids))
       end
-      set_virt_text(i - 1, build_prefix_virt_text(row.buffer, window_ids), "inline")
-      set_virt_text(i - 1, build_suffix_virt_text(row.buffer, window_ids), "right_align")
+      local prefix = build_prefix_virt_text(row.buffer, window_ids)
+      local suffix = build_suffix_virt_text(row.buffer, window_ids)
+      set_virt_text(i - 1, prefix, "inline")
+      set_virt_text(i - 1, suffix, "right_align")
+      if text_width then
+        conceal_overflow(i - 1, M.buffer_text(row.buffer), text_width,
+          truncate.chunks_width(prefix) + truncate.chunks_width(suffix))
+      end
     end
   end
+  M.reveal_cursor_tail()
 end
 
 --- Draw group headers and buffers into the sidebar buffer

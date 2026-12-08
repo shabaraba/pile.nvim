@@ -41,6 +41,8 @@ function M.setup(sidebar)
     end,
   })
 
+  vim.api.nvim_create_autocmd("CursorMoved", { buffer = buf, callback = render.reveal_cursor_tail })
+
   vim.api.nvim_create_autocmd("TextChanged", {
     buffer = buf,
     callback = function()

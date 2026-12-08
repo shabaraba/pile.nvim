@@ -40,6 +40,7 @@ Edit a tab header line to name the tab; the header shows the name instead of `Ta
 An alias replaces the file name in the sidebar only; the buffer and the file keep their names.
 
 - Change a buffer line in the sidebar to set the alias.
+- A name too long for the sidebar is cut with `…`. The cut part is only hidden: it is shown in full while the cursor is on it, in Visual mode and in Insert mode. Commands that run to the end of the line (`D`, `C`, `d$`) from an earlier column also remove the hidden part.
 - Empty the line, or set it back to the original name, to remove the alias.
 - Aliases are keyed by absolute path and stored per project, shared by all sessions
   (see [sessions.md](sessions.md)).

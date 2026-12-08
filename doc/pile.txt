@@ -245,6 +245,9 @@ Each buffer line shows window markers (windows of that tab), a file icon,
 the name (or alias) and, right-aligned, the git status and unsaved mark.
 Buffers that share a file name get the shortest distinguishing directory as
 prefix.
+A name too long for the width left beside those is cut with an ellipsis; the
+cut part is shown again while the cursor is on it, in Visual mode and in
+Insert mode.
 
                                                           *pile-sidebar-tabs*
 Buffers are grouped under a header line per tab ("Tab 1", "Tab 2", ..., or
